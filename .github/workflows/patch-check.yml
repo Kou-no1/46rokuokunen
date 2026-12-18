@@ -121,6 +121,10 @@ jobs:
                   digits = page.locator(".ts-digits")
                   expect(digits).to_have_text("0:00")
                   self.check_layout(page, ".ts-clock", ".ts-rail", ".ts-next", ".ts-more")
+                  self.assertTrue(page.locator('link[rel="icon"]').get_attribute("href").startswith("data:image/svg+xml"))
+                  page.keyboard.press("Tab")
+                  page.locator(".ts-rail").focus()
+                  self.assertEqual(page.locator(".ts-rail").evaluate("e=>getComputedStyle(e).outlineOffset"), "-3px")
                   page.mouse.wheel(0, height)
                   expect(page.locator(".ts-count")).to_have_text("02 / 06")
                   for scene in range(3, 6):
@@ -159,6 +163,10 @@ jobs:
                   expect(page.locator(".ts-date")).to_have_text("12月26日")
                   expect(digits).to_have_text("18:18:46")
                   self.check_layout(page, ".ts-discovery", ".ts-clock", ".ts-more")
+                  for _ in range(2):
+                      page.locator(".ts-rail").press("ArrowDown")
+                  expect(page.locator(".ts-date")).to_have_text("12月31日 現在")
+                  self.check_layout(page, ".ts-clock", ".ts-more")
                   page.locator(".ts-more").click()
                   expect(page.locator(".museum-tile").first).to_be_visible()
                   self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1)
