@@ -45,8 +45,16 @@ class BrowserTests(unittest.TestCase):
 
     def test_exhibit_images(self):
         page = self.open_app()
+        exhibits = page.evaluate("EXHIBITS.map(({id, event, image, thumbnail}) => "
+                                 "({id, linked: EVENTS.some(e => e.id === event), image, thumbnail}))")
+        self.assertEqual(len({a["id"] for a in exhibits}), len(exhibits))
+        for item in exhibits:
+            self.assertTrue(item["linked"], item)
+            self.assertTrue(item["image"] and item["thumbnail"], item)
         paths = set(re.findall(r'\./assets/[\w./-]+\.(?:webp|png|jpe?g|svg)',
                                (ROOT / "index.html").read_text(encoding="utf8")))
+        for item in exhibits:
+            paths.update((item["image"], item["thumbnail"]))
         for i in range(1, 19):
             for suffix in ("", "-thumb"):
                 self.assertIn(f"./assets/exhibits/s15-ex-{i:02}{suffix}.webp", paths)
@@ -62,8 +70,9 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator(".tc-paper:visible")).to_have_count(3)
         expect(page.locator(".tc-cut:visible")).to_have_count(15)
         expect(page.locator(".tc-controls")).to_be_hidden()
-        expect(page.locator(".tc-cut img")).to_have_count(13)
-        expect(page.locator(".tc-cut .tc-symbol")).to_have_count(2)
+        # Earth and multicellular life currently use symbols, pending new artwork.
+        expect(page.locator(".tc-cut:has(img, .tc-symbol)")).to_have_count(15)
+        self.assertGreaterEqual(page.locator(".tc-cut img").count(), 13)
         page.locator(".tc-cut img").evaluate_all("imgs => Promise.all(imgs.map(i => i.decode()))")
 
     def check_layout(self, page, *selectors):
