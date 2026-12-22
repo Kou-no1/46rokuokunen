@@ -135,6 +135,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_yard_scale_and_single_page_print(self):
         page = self.open_app()
+        page.locator(".ts-header button").click()
         page.locator("header [data-action=guide]").click()
         yard = page.locator("#yard-work")
         expect(yard).to_contain_text("地球の誕生")
