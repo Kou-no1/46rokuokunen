@@ -7,7 +7,7 @@ const TimeStage = (() => {
     ['dinosaurs', 4], ['kpg', 4], ['human', 5], ['present', 5]
   ];
   const scenes = [
-    ['生まれたての地球', 's15-ex-01'],
+    ['生まれたての地球', 'earth'],
     ['小さな生命の海', 's15-ex-04'],
     ['生き物が増える海', 's15-ex-07'],
     ['動く大陸', 's15-ex-10'],
@@ -274,3 +274,4 @@ const TimeStage = (() => {
 
   return { create, markup, mount };
 })();
+
