@@ -150,7 +150,7 @@ class BrowserTests(unittest.TestCase):
             "els => els.every(el => getComputedStyle(el).display === 'none')")
         self.assertTrue(hidden)
         pdf = page.pdf(format="A4", print_background=True)
-        self.assertEqual(len(re.findall(rb"/Type\\s*/Page\\b", pdf)), 1)
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b", pdf)), 1)
 
 
 for w, h in [(390, 844), (844, 390), (1366, 850), (1920, 1080)]:

@@ -111,6 +111,6 @@ test('場面4と白亜紀末を往復しても同じ場面番号と別の出来�
 test('100m模型は現在をゴールとし人の位置を6.5mm手前とする', () => {
   const human = EVENTS.find(event => event.id === 'human');
   assert.equal((human.ma * 100000 / 4600).toFixed(1), '6.5');
-  assert.match(read('index.html'), /地球の誕生<span>現在<\\/span>/);
-  assert.match(read('index.html'), /body\\.yard-printing #main>:not\\(#yard-work\\)/);
+  assert.ok(read('index.html').includes('地球の誕生<span>現在</span>'));
+  assert.ok(read('index.html').includes('body.yard-printing #main>:not(#yard-work)'));
 });
