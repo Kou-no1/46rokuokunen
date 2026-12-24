@@ -176,7 +176,8 @@ const TimeStage = (() => {
       if (point.chapter !== current?.chapter) {
         images.forEach((img, i) => { img.hidden = i !== art; });
         // Decode the following exhibit off the input path, before its first paint.
-        el('.ts-credit').textContent = images[art].dataset.credit;
+        el('.ts-credit').textContent = images[art].dataset.credit === '模式図'
+          ? '模式図（実際の形ではありません）' : images[art].dataset.credit;
         images[art + 1]?.decode().catch(() => {});
         el('.ts-count').textContent = '0' + (scene + 1) + ' / 06';
       }

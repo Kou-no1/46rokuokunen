@@ -149,7 +149,30 @@
   object-fit:contain; background:#161617;
   mask-image:linear-gradient(transparent,#000 22%,#000 74%,transparent);
 }
-.ts-art img[data-credit="模式図"] {object-fit:contain}
+.ts-frame:has(.ts-art img[data-credit="模式図"]:not([hidden])) {
+  --panel-x:63%; --panel-y:44%; --panel-width:min(52vw,108dvh);
+}
+@media (min-height:600px) and (min-width:701px) {
+  .ts-frame:has(.ts-art img[data-credit="模式図"]:not([hidden])) {
+    --panel-y:48%; --panel-width:min(50vw,105dvh);
+  }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  .ts-frame:has(.ts-art img[data-credit="模式図"]:not([hidden])) {
+    --panel-x:43%; --panel-y:46%; --panel-width:80vw;
+  }
+}
+.ts-art img[data-credit="模式図"] {
+  /* Two panels span 17% to 76% of the original 1800 × 1200 diagram. */
+  inset:var(--panel-y) auto auto var(--panel-x); width:var(--panel-width); height:auto;
+  transform:translate(-50%,-46.5%); clip-path:inset(17% 0 24% round 10px);
+  z-index:1;
+}
+.ts-frame:has(.ts-art img[data-credit="模式図"]:not([hidden])) .ts-credit {
+  top:calc(var(--panel-y) + var(--panel-width) * 0.59 / 3 + 8px);
+  left:var(--panel-x); right:auto; bottom:auto;
+  transform:translateX(-50%); white-space:nowrap;
+}
 .ts-frame .ts-scale h2 {font-size:1.25rem; color:var(--gold)}
 #ts-explanation {word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance}
 .ts-frame .ts-rail:focus-visible {outline-offset:-3px}
