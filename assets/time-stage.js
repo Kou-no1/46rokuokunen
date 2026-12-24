@@ -10,10 +10,13 @@ const TimeStage = (() => {
     ['生まれたての地球', 's15-ex-01'],
     ['小さな生命の海', 's15-ex-04'],
     ['生き物が増える海', 's15-ex-07'],
-    ['動く大陸', 's15-ex-11'],
+    ['動く大陸', 's15-ex-10'],
     ['恐竜の時代', 's15-ex-13'],
     ['人の時代', 's15-ex-17']
   ];
+
+  const artwork = [...scenes];
+  artwork.splice(5, 0, ['小惑星の衝突', 's15-ex-14']);
 
   function create({ base, mode }, events, { modelAge, format }) {
     const ages = chapters.map(([id]) => id === 'present' ? 0 : modelAge(events.find(e => e.id === id), base));
@@ -63,9 +66,9 @@ const TimeStage = (() => {
     const age = base / 100;
     return `<section class="time-stage" aria-labelledby="ts-title">
       <div class="ts-frame">
-        <div class="ts-art">${scenes.map(([, id], i) => {
-          const { image, alt } = exhibit(id);
-          return `<img alt="${alt}" src="${image}" ${i ? 'hidden' : 'fetchpriority="high"'}>`;
+        <div class="ts-art">${artwork.map(([, id], i) => {
+          const { image, alt, status } = exhibit(id);
+          return `<img data-credit="${status === 'diagram-draft' ? '模式図' : 'AIによるイメージ'}" alt="${alt}" src="${image}" ${i ? 'hidden' : 'fetchpriority="high"'}>`;
         }).join('')}</div>
         <div class="ts-header">
           <h1 id="ts-title">
@@ -98,7 +101,7 @@ const TimeStage = (() => {
           <div class="ts-finish" hidden>
             <h2>${year ? '12月31日、今の地球へ。' : '1年にしたら、何月何日？'}</h2>
             <p>校庭の100mで、旗を立ててみよう</p>
-            <p>人の場所は、ゴールの約7mm手前。</p>
+            <p>人の場所は、ゴールの約${(30000 / base).toFixed(1)}mm手前。</p>
           </div>
           <div class="ts-actions">
             <button class="ts-primary ts-next" type="button">つぎの時代へ ${arrow}</button>
@@ -112,10 +115,11 @@ const TimeStage = (() => {
             </button>
           </div>
         </div>
-        <span class="ts-credit">イメージ</span>
-        <dialog class="ts-scale" aria-labelledby="ts-understood" aria-describedby="ts-explanation">
+        <span class="ts-credit">AIによるイメージ</span>
+        <dialog class="ts-scale" aria-labelledby="ts-scale-title" aria-describedby="ts-explanation">
           <div aria-hidden="true"><img src="${exhibit(scenes[0][1]).thumbnail}" alt=""><span>${age}億年<br>→</span>${dial}</div>
-          <p id="ts-explanation">長い時間を身近な長さに縮めて考える。<br>これが「<strong>時間の縮尺</strong>」。</p>
+          <h2 id="ts-scale-title">時間の縮尺</h2>
+          <p id="ts-explanation">長い時間を身近な長さに<wbr>縮めて考える。</p>
           <form method="dialog"><button class="ts-primary" id="ts-understood">わかった！</button></form>
         </dialog>
       </div>
@@ -158,7 +162,7 @@ const TimeStage = (() => {
       angle('.ts-hour', (+h + m / 60 + s / 3600) * 30);
       angle('.ts-minute', (+m + s / 60) * 6);
       el('.ts-elapsed').setAttribute('stroke-dasharray', `${progress} 1`);
-      el('.ts-date').textContent = parts[0] || '';
+      el('.ts-date').textContent = [parts[0], end ? '現在' : ''].filter(Boolean).join(' ');
       el('.ts-digits').textContent = +h + ':' + m + (scene >= 4 && !end ? ':' + s : '');
       rail.setAttribute('aria-valuenow', Math.round(100 * session.position));
       const afterImpact = point.chapter === 'kpg';
@@ -166,13 +170,15 @@ const TimeStage = (() => {
       rail.setAttribute('aria-valuetext', title + ' ' + time);
       line.style.setProperty('--position', session.position * 100 + '%');
       el('.ts-hint').toggleAttribute('hidden', session.position > 0);
-      el('.ts-age').textContent = ageLabel(point.event ? ma : Number(ma.toPrecision(3))).replace(/^約/, 'およそ');
+      el('.ts-age').textContent = ageLabel(point.event === 'cambrian' ? Number(ma.toPrecision(2)) : point.event ? ma : Number(ma.toPrecision(3))).replace(/^約/, 'およそ');
       if (el('.ts-scene h2').textContent !== title) el('.ts-scene h2').textContent = title;
-      section.classList.toggle('ts-after-impact', afterImpact);
-      if (scene !== current?.scene) {
-        images.forEach((img, i) => { img.hidden = i !== scene; });
+      const art = afterImpact ? 5 : scene === 5 ? 6 : scene;
+      if (point.chapter !== current?.chapter) {
+        images.forEach((img, i) => { img.hidden = i !== art; });
         // Decode the following exhibit off the input path, before its first paint.
-        images[scene + 1]?.decode().catch(() => {});
+        el('.ts-credit').textContent = images[art].dataset.credit === '模式図'
+          ? '模式図（実際の形ではありません）' : images[art].dataset.credit;
+        images[art + 1]?.decode().catch(() => {});
         el('.ts-count').textContent = '0' + (scene + 1) + ' / 06';
       }
       if (current?.event !== point.event || !current) {
@@ -213,8 +219,15 @@ const TimeStage = (() => {
       const i = direction > 0 ? Math.floor(here) + 1 : Math.ceil(here) - 1;
       move(i * step, 'step');
     }
+    let layoutWidth;
     function resize() {
       const height = el('.ts-frame').offsetHeight;
+      // Mobile browser chrome changes height without changing the timeline scale.
+      if (layoutWidth === window.innerWidth) {
+        section.style.height = height + length + 'px';
+        return;
+      }
+      layoutWidth = window.innerWidth;
       step = Math.max(1, Math.round(height * .48));
       length = step * (stops.length - 1);
       section.style.height = height + length + 'px';
