@@ -8,9 +8,23 @@ const vm = require('node:vm');
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const source = read('index.html').match(/<script>([\s\S]*?)const root\s*=\s*document\.querySelector/);
 assert.ok(source, 'index.html のモデルを読み込めません');
-const { SAVE_KEY, fresh, sanitize, EVENTS, COURSES, modelAge, format } =
-  vm.runInNewContext(source[1] + '\n({ SAVE_KEY, fresh, sanitize, EVENTS, COURSES, modelAge, format })');
+const { SAVE_KEY, fresh, sanitize, EVENTS, COURSES, modelAge, format, eventArt, cardFace, printCards } =
+  vm.runInNewContext(source[1] + '\n({ SAVE_KEY, fresh, sanitize, EVENTS, COURSES, modelAge, format, eventArt, cardFace, printCards })');
 const restore = raw => sanitize(raw, EVENTS, COURSES);
+
+test('地球と多細胞生物の専用画像をゲームと印刷で使い、月は元の展示を使う', () => {
+  assert.equal(eventArt('moon').id, 's15-ex-01');
+  for (const id of ['earth', 'multicellular']) {
+    const art = eventArt(id);
+    for (const file of [art.image, art.thumbnail]) {
+      assert.ok(file.includes('/events/' + id));
+      assert.equal(readFileSync(join(__dirname, '..', file)).toString('ascii', 8, 12), 'WEBP');
+    }
+    assert.ok(cardFace(id).includes(art.thumbnail));
+    assert.ok(printCards().some(page => page.includes(art.thumbnail)));
+    assert.match(art.kind, /イメージ/);
+  }
+});
 
 test('旧版の保存キー・コース・学習記録と17画面の再開先を保つ', () => {
   assert.equal(SAVE_KEY, 'manabitane.s15.v1');
