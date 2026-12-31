@@ -61,7 +61,7 @@ const TimeStage = (() => {
   </svg>`;
   const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  function markup({ base, mode, resume }, exhibit) {
+  function markup({ base, mode, resume, humanDistance }, exhibit) {
     const year = mode === 'year';
     const age = base / 100;
     return `<section class="time-stage" aria-labelledby="ts-title">
@@ -100,14 +100,13 @@ const TimeStage = (() => {
           </div>
           <div class="ts-finish" hidden>
             <h2>${year ? '12月31日、今の地球へ。' : '1年にしたら、何月何日？'}</h2>
-            <p>校庭の100mで、旗を立ててみよう</p>
-            <p>人の場所は、ゴールの約${(30000 / base).toFixed(1)}mm手前。</p>
+            <p>人の場所は、ゴールの約${humanDistance}手前。</p>
           </div>
           <div class="ts-actions">
             <button class="ts-primary ts-next" type="button">つぎの時代へ ${arrow}</button>
             <button class="${year ? '' : 'ts-primary'}" data-action="stage-replay" data-value="${year ? 'day' : 'year'}" hidden>${year ? 'もう一度 1日で' : '1年でやってみる'}</button>
             <button class="${year ? 'ts-primary' : ''}" data-action="stage-cards" hidden>時代カードで時間を当てる</button>
-            <button data-action="stage-zoom" hidden>ズーム・時代ジャンプ</button>
+            <button class="ts-yard" data-action="stage-yard" hidden>校庭の100mで、旗を立ててみよう</button>
             <button data-action="home" class="ts-more">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/><path d="m16.5 7.5-3 6-6 3 3-6Z" fill="currentColor"/>
