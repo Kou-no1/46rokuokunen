@@ -94,3 +94,23 @@ for (const base of [4600, 4540]) {
     });
   }
 }
+
+
+test('場面4と白亜紀末を往復しても同じ場面番号と別の出来事を保つ', () => {
+  const { stops, at } = TimeStage.create({ base: 4600, mode: 'day' }, EVENTS, { modelAge, format });
+  const dinosaurs = at(stops[4]);
+  const kpg = at(stops[5]);
+  assert.equal(dinosaurs.scene, 4);
+  assert.equal(kpg.scene, 4);
+  assert.equal(dinosaurs.event, 'dinosaurs');
+  assert.equal(kpg.event, 'kpg');
+  assert.deepEqual([at(stops[4]).event, at(stops[5]).event, at(stops[4]).event],
+    ['dinosaurs', 'kpg', 'dinosaurs']);
+});
+
+test('100m模型は現在をゴールとし人の位置を6.5mm手前とする', () => {
+  const human = EVENTS.find(event => event.id === 'human');
+  assert.equal((human.ma * 100000 / 4600).toFixed(1), '6.5');
+  assert.ok(read('index.html').includes('地球の誕生<span>現在</span>'));
+  assert.ok(read('index.html').includes('body.yard-printing #main>:not(#yard-work)'));
+});

@@ -82,22 +82,81 @@ class BrowserTests(unittest.TestCase):
             expect(item).to_be_visible()
             expect(item).to_be_in_viewport(ratio=0.99)
 
+    def check_art(self, page, path):
+        img = page.locator(".ts-art img:visible")
+        expect(img).to_have_attribute("src", "./assets/" + path)
+        img.evaluate("img => img.decode()")
+        credit = ("模式図（実際の形ではありません）"
+                  if path == "exhibits/s15-ex-10.webp" else "AIによるイメージ")
+        expect(page.locator(".ts-credit")).to_be_visible()
+        expect(page.locator(".ts-credit")).to_have_text(credit)
+
+    def check_continents(self, page):
+        # getBoundingClientRect includes the clipped header and footer.
+        # Measure the visible panels and only the ink area of the full-width heading.
+        overlaps = page.locator(".ts-art img:visible").evaluate("""img => {
+            const r = img.getBoundingClientRect();
+            const top = r.top + r.height * .17, bottom = r.top + r.height * .76;
+            const hits = [];
+            const frame = img.closest('.ts-frame');
+            for (const el of frame.querySelectorAll('.ts-clock, button, .ts-scene h2, .ts-rail, .ts-thumb')) {
+                if (!el.getClientRects().length) continue;
+                let rects = el.getClientRects();
+                if (el.matches('h2')) {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    rects = range.getClientRects();
+                }
+                for (const box of rects) {
+                    if (box.right > r.left && box.left < r.right && box.bottom > top && box.top < bottom)
+                        hits.push(el.className || el.textContent);
+                }
+            }
+            return hits;
+        }""")
+        self.assertEqual(overlaps, [], page.viewport_size)
+
+    def test_continents_resize(self):
+        page = self.open_app(390, 844)
+        for _ in range(3):
+            page.locator(".ts-next").click()
+        expect(page.locator(".ts-count")).to_have_text("04 / 06")
+        snapshot = """() => [scrollY, document.querySelector('.ts-rail').getAttribute('aria-valuenow'),
+                            document.querySelector('.ts-digits').textContent]"""
+        before = page.evaluate(snapshot)
+        self.assertGreater(before[0], 0)
+        for height in (760, 844):
+            page.set_viewport_size(dict(width=390, height=height))
+            page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
+            self.assertEqual(page.evaluate(snapshot), before)
+
     def journey(self, width, height):
         page = self.open_app(width, height)
         digits = page.locator(".ts-digits")
         expect(digits).to_have_text("0:00")
         self.check_layout(page, ".ts-clock", ".ts-rail", ".ts-next", ".ts-more")
+        self.check_art(page, "events/earth.webp")
         page.mouse.wheel(0, height)
         expect(page.locator(".ts-count")).to_have_text("02 / 06")
+        self.check_art(page, "exhibits/s15-ex-04.webp")
         for scene in range(3, 6):
             page.locator(".ts-next").click()
             expect(page.locator(".ts-count")).to_have_text(f"0{scene} / 06")
+            art = {3: "07", 4: "10", 5: "13"}[scene]
+            self.check_art(page, f"exhibits/s15-ex-{art}.webp")
+            if scene == 4:
+                expect(page.locator(".ts-scene h2")).to_have_text("動く大陸")
+                self.check_continents(page)
         for time in ("23:39:20", "23:59:54"):
             page.locator(".ts-next").click()
             expect(digits).to_have_text(time)
+            art = "14" if time == "23:39:20" else "17"
+            self.check_art(page, f"exhibits/s15-ex-{art}.webp")
             self.check_layout(page, ".ts-discovery", ".ts-next", ".ts-clock")
         page.locator(".ts-next").click()
+        expect(page.get_by_role("dialog", name="時間の縮尺", exact=True)).to_be_visible()
         page.locator("#ts-understood").click()
+        expect(page.locator(".ts-finish")).to_contain_text("約6.5mm")
         self.check_layout(page, ".ts-finish", '[data-action="stage-replay"]', ".ts-more")
         page.locator('[data-action="stage-replay"]').click()
         expect(page.locator(".ts-date")).to_have_text("1月1日")
@@ -109,6 +168,49 @@ class BrowserTests(unittest.TestCase):
         page.locator(".ts-more").click()
         expect(page.locator(".museum-tile").first).to_be_visible()
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1)
+
+
+    def test_scene4_kpg_round_trip_and_same_width_resize(self):
+        page = self.open_app(844, 390)
+        for count in range(2, 6):
+            page.locator(".ts-next").click()
+            expect(page.locator(".ts-count")).to_have_text(f"0{count} / 06")
+        expect(page.locator(".ts-scene h2")).to_have_text("恐竜の時代")
+        expect(page.locator(".ts-art img:visible")).to_have_attribute("src", re.compile("s15-ex-13"))
+
+        page.locator(".ts-next").click()
+        expect(page.locator(".ts-discovery strong")).to_have_text("午後11時39分ごろ")
+        expect(page.locator(".ts-art img:visible")).to_have_attribute("src", re.compile("s15-ex-14"))
+
+        page.locator(".ts-rail").press("ArrowUp")
+        expect(page.locator(".ts-art img:visible")).to_have_attribute("src", re.compile("s15-ex-13"))
+        page.locator(".ts-rail").press("ArrowDown")
+        expect(page.locator(".ts-art img:visible")).to_have_attribute("src", re.compile("s15-ex-14"))
+
+        for height in (650, 390):
+            page.set_viewport_size({"width": 844, "height": height})
+            self.check_layout(page, ".ts-clock", ".ts-rail", ".ts-next", ".ts-more")
+            expect(page.locator(".ts-discovery strong")).to_have_text("午後11時39分ごろ")
+
+    def test_yard_scale_and_single_page_print(self):
+        page = self.open_app()
+        page.locator(".ts-header button").click()
+        page.locator("header [data-action=guide]").click()
+        yard = page.locator("#yard-work")
+        expect(yard).to_contain_text("地球の誕生")
+        expect(yard).to_contain_text("現在")
+        expect(yard.locator("p.yard-screen")).to_contain_text("人は約6.5mm手前")
+
+        page.evaluate("document.body.classList.add('yard-printing')")
+        page.emulate_media(media="print")
+        expect(yard).to_be_visible()
+        expect(page.locator("header")).to_be_hidden()
+        expect(yard.locator(".yard-screen").first).to_be_hidden()
+        hidden = page.locator("#main > :not(#yard-work)").evaluate_all(
+            "els => els.every(el => getComputedStyle(el).display === 'none')")
+        self.assertTrue(hidden)
+        pdf = page.pdf(format="A4", print_background=True)
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b", pdf)), 1)
 
 
 for w, h in [(390, 844), (844, 390), (1366, 850), (1920, 1080)]:
