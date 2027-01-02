@@ -156,7 +156,7 @@ class BrowserTests(unittest.TestCase):
         page.locator(".ts-next").click()
         expect(page.get_by_role("dialog", name="時間の縮尺", exact=True)).to_be_visible()
         page.locator("#ts-understood").click()
-        expect(page.locator(".ts-finish")).to_contain_text("約6.5mm")
+        expect(page.locator(".ts-finish")).to_contain_text("人の場所は、ゴールからどれくらい手前？")
         self.check_layout(page, ".ts-finish", '[data-action="stage-replay"]', ".ts-more")
         page.locator('[data-action="stage-replay"]').click()
         expect(page.locator(".ts-date")).to_have_text("1月1日")
@@ -191,6 +191,79 @@ class BrowserTests(unittest.TestCase):
             page.set_viewport_size({"width": 844, "height": height})
             self.check_layout(page, ".ts-clock", ".ts-rail", ".ts-next", ".ts-more")
             expect(page.locator(".ts-discovery strong")).to_have_text("午後11時39分ごろ")
+
+    def test_yard_round_trip(self):
+        for width, height in [(390, 844), (844, 390)]:
+            page = self.open_app(width, height)
+            for mode in ("day", "year"):
+                with self.subTest(width=width, mode=mode):
+                    if mode == "year":
+                        page.locator("[data-action=stage-replay]").click()
+                        expect(page.locator(".ts-date")).to_have_text("1月1日")
+                    for _ in range(7):
+                        page.locator(".ts-next").click()
+                    if mode == "day":
+                        page.locator("#ts-understood").click()
+                    expect(page.locator(".ts-actions button:visible")).to_have_count(4)
+                    self.check_layout(page, ".ts-yard", ".ts-more")
+                    page.locator(".ts-yard").click()
+                    expect(page.locator("#yard-answer")).to_be_hidden()
+                    page.get_by_role("button", name="答えを見る").click()
+                    expect(page.locator("#yard-answer")).to_be_visible()
+                    self.check_layout(page)
+                    page.locator("#main [data-action=stage]").click()
+                    expect(page.locator(".ts-digits")).to_have_text("24:00")
+                    expect(page.locator(".ts-date")).to_have_text(
+                        "現在" if mode == "day" else "12月31日 現在")
+                    self.check_layout(page, ".ts-finish", ".ts-yard")
+
+    def test_yard_distances(self):
+        page = self.open_app(390, 844)
+        page.locator(".ts-header button").click()
+        page.locator("header [data-action=guide]").click()
+        ages = dict(microbes=3500, oxygen=2400, cambrian=538.8,
+                    dinosaurs=230, kpg=66, human=0.3)
+        for base in (4600, 4540):
+            if base == 4540:
+                page.locator('[data-action=base][data-value="4540"]').click()
+            expect(page.locator("#yard-answer")).to_be_hidden()
+            expect(page.locator("#yard-table")).to_be_hidden()
+            page.locator("[aria-controls=yard-table]").click()
+            expect(page.locator("#yard-table")).to_be_visible()
+            expect(page.locator("#yard-table tbody tr")).to_have_count(6)
+            for flag, age in ages.items():
+                values = [age / base * length for length in (100, 50)]
+                expected = [f"{d*1000:.1f}mm" if flag == "human" else f"{d:.2f}m"
+                            for d in values]
+                expect(page.locator(f"[data-flag={flag}] td")).to_have_text(expected)
+            self.check_layout(page)
+
+    def test_yard_print_buttons(self):
+        page = self.open_app(844, 390)
+        page.locator(".ts-header button").click()
+        page.locator("header [data-action=guide]").click()
+        page.get_by_role("button", name="答えを見る").click()
+        expect(page.locator("#yard-answer")).to_be_visible()
+        self.check_layout(page)
+        page.evaluate("window.print = () => { window.printMode = document.body.className }")
+        for action, mode in [("yard-print", "yard-printing"),
+                             ("yard-teacher-print", "yard-teacher-printing")]:
+            page.locator(f"[data-action={action}]").click()
+            self.assertIn(mode, page.evaluate("window.printMode.split(' ')"))
+            self.assertFalse(page.evaluate("m => document.body.classList.contains(m)", mode))
+            page.evaluate("m => document.body.classList.add(m)", mode)
+            page.emulate_media(media="print")
+            expect(page.locator("#yard-answer")).to_be_hidden()
+            if action == "yard-print":
+                expect(page.locator("#yard-work")).to_be_visible()
+                expect(page.locator("#yard-teacher")).to_be_hidden()
+            else:
+                expect(page.locator("#yard-work")).to_be_hidden()
+                expect(page.locator("#yard-table")).to_be_visible()
+            pdf = page.pdf(format="A4", print_background=True)
+            self.assertEqual(len(re.findall(rb"/Type\s*/Page\b", pdf)), 1)
+            page.emulate_media(media="screen")
+            page.evaluate("m => document.body.classList.remove(m)", mode)
 
     def test_yard_scale_and_single_page_print(self):
         page = self.open_app()
