@@ -156,7 +156,7 @@ class BrowserTests(unittest.TestCase):
         page.locator(".ts-next").click()
         expect(page.get_by_role("dialog", name="時間の縮尺", exact=True)).to_be_visible()
         page.locator("#ts-understood").click()
-        expect(page.locator(".ts-finish")).to_contain_text("約6.5mm")
+        expect(page.locator(".ts-finish")).to_contain_text("人の場所は、ゴールからどれくらい手前？")
         self.check_layout(page, ".ts-finish", '[data-action="stage-replay"]', ".ts-more")
         page.locator('[data-action="stage-replay"]').click()
         expect(page.locator(".ts-date")).to_have_text("1月1日")

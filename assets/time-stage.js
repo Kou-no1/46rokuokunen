@@ -61,7 +61,7 @@ const TimeStage = (() => {
   </svg>`;
   const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  function markup({ base, mode, resume, humanDistance }, exhibit) {
+  function markup({ base, mode, resume }, exhibit) {
     const year = mode === 'year';
     const age = base / 100;
     return `<section class="time-stage" aria-labelledby="ts-title">
@@ -100,7 +100,7 @@ const TimeStage = (() => {
           </div>
           <div class="ts-finish" hidden>
             <h2>${year ? '12月31日、今の地球へ。' : '1年にしたら、何月何日？'}</h2>
-            <p>人の場所は、ゴールの約${humanDistance}手前。</p>
+            <p>人の場所は、ゴールからどれくらい手前？</p>
           </div>
           <div class="ts-actions">
             <button class="ts-primary ts-next" type="button">つぎの時代へ ${arrow}</button>
